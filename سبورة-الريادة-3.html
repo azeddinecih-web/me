@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16261f">
+<title>سبورة الرياضيات | Tableau de Mathématiques</title>
+<style>
+:root{
+  --graphite:#16261f;
+  --graphite-deep:#0f1d17;
+  --panel:#1c2f27;
+  --panel-2:#223a30;
+  --chalk:#f3efe3;
+  --chalk-dim:#c9c4b3;
+  --brass:#c9a24b;
+  --brass-dim:#8d7538;
+  --teal:#4a8f8a;
+  --coral:#c1573f;
+  --line:#33493d;
+  --radius:10px;
+  --gap:8px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+  background:var(--graphite-deep);
+  font-family:"Segoe UI","Tahoma","Geneva","Cairo","Arial",sans-serif;
+  color:var(--chalk);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+[dir="rtl"] body{font-family:"Segoe UI","Tahoma","Geneva","Arial",sans-serif;}
+#app{position:fixed; inset:0; display:flex; flex-direction:column;}
+
+/* ===== Top bar ===== */
+#topbar{
+  height:52px; flex:0 0 auto; display:flex; align-items:center; gap:10px;
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border-bottom:1px solid var(--line);
+  padding:0 10px;
+  z-index:50;
+}
+#brand{display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; color:var(--brass); white-space:nowrap;}
+#brand .dot{width:10px; height:10px; border-radius:50%; background:var(--brass); box-shadow:0 0 8px var(--brass);}
+.topbtn{
+  background:var(--panel-2); border:1px solid var(--line); color:var(--chalk);
+  border-radius:8px; padding:8px 10px; font-size:13px; cursor:pointer;
+  display:flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.topbtn:active{background:var(--brass-dim);}
+#spacer{flex:1;}
+#langToggle{
+  background:var(--graphite); border:1px solid var(--brass); color:var(--brass);
+  border-radius:20px; padding:7px 14px; font-weight:700; cursor:pointer; font-size:13px;
+}
+#statusText{font-size:11px; color:var(--chalk-dim); white-space:nowrap; display:none;}
+@media(min-width:720px){#statusText{display:inline;}}
+
+/* ===== Main layout ===== */
+#main{flex:1; display:flex; position:relative; overflow:hidden;}
+
+/* Left tool rail */
+#toolrail{
+  width:56px; flex:0 0 auto; background:var(--panel); border-inline-end:1px solid var(--line);
+  display:flex; flex-direction:column; align-items:center; padding:8px 0; gap:4px;
+  overflow-y:auto; z-index:40;
+}
+[dir="ltr"] #toolrail{border-inline-end:1px solid var(--line);}
+.tool{
+  width:42px; height:42px; border-radius:9px; background:transparent; border:1px solid transparent;
+  color:var(--chalk); font-size:19px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; position:relative; flex:0 0 auto;
+}
+.tool.active{background:var(--brass); color:var(--graphite-deep); border-color:var(--brass);}
+.tool:not(.active):active{background:var(--panel-2);}
+.railsep{width:32px; height:1px; background:var(--line); margin:4px 0;}
+
+/* Canvas area */
+#canvasWrap{flex:1; position:relative; overflow:hidden; background:var(--graphite);}
+#bgCanvas,#mainCanvas,#overlayCanvas{position:absolute; inset:0; width:100%; height:100%;}
+#bgCanvas{z-index:1;} #mainCanvas{z-index:2;} #overlayCanvas{z-index:3; touch-action:none;}
+
+/* Zoom controls */
+#zoomBox{
+  position:absolute; bottom:14px; inset-inline-start:14px; z-index:30;
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  display:flex; align-items:center; gap:2px; padding:4px; box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+#zoomBox button{width:32px; height:32px; border:none; background:transparent; color:var(--chalk); font-size:16px; border-radius:6px; cursor:pointer;}
+#zoomBox button:active{background:var(--panel-2);}
+#zoomLevel{font-size:11px; color:var(--chalk-dim); width:44px; text-align:center;}
+
+/* Right / floating properties panel */
+#propPanel{
+  position:absolute; top:12px; inset-inline-end:12px; z-index:30; width:210px;
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:10px; box-shadow:0 6px 20px rgba(0,0,0,.45);
+  max-height:calc(100% - 24px); overflow-y:auto;
+}
+#propPanel h4{margin:0 0 6px; font-size:11px; color:var(--brass-dim); text-transform:uppercase; letter-spacing:.5px; font-weight:700;}
+#propPanel h4:not(:first-child){margin-top:12px;}
+.swatches{display:flex; flex-wrap:wrap; gap:6px;}
+.swatch{width:24px; height:24px; border-radius:50%; border:2px solid transparent; cursor:pointer;}
+.swatch.active{border-color:var(--chalk); transform:scale(1.1);}
+.rowline{display:flex; align-items:center; gap:8px; margin-top:6px;}
+.rowline label{font-size:11px; color:var(--chalk-dim); flex:0 0 60px;}
+.rowline input[type=range]{flex:1; accent-color:var(--brass);}
+.rowline .val{font-size:11px; color:var(--chalk-dim); width:34px; text-align:end;}
+.bgpick{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.bgpick button{
+  background:var(--graphite-deep); border:1px solid var(--line); color:var(--chalk);
+  border-radius:7px; padding:6px 4px; font-size:10.5px; cursor:pointer;
+}
+.bgpick button.active{border-color:var(--brass); color:var(--brass);}
+.chalkcolor{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;}
+.chalkcolor button{padding:6px 3px; border-radius:7px; border:1px solid var(--line); background:var(--graphite-deep); color:var(--chalk); font-size:10px; cursor:pointer;}
+.chalkcolor button.active{border-color:var(--brass); color:var(--brass);}
+
+/* Geometry dial - signature element */
+#compassDial{
+  position:absolute; bottom:14px; inset-inline-end:14px; z-index:30;
+  width:76px; height:76px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #2a4438, var(--graphite-deep));
+  border:2px solid var(--brass); box-shadow:0 4px 16px rgba(0,0,0,.5);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+#compassDial .needle{
+  position:absolute; width:2px; height:30px; background:var(--brass);
+  top:8px; inset-inline-start:37px; transform-origin:50% 30px; border-radius:2px;
+  transition:transform .05s linear;
+}
+#compassDial .center{width:8px; height:8px; border-radius:50%; background:var(--brass); z-index:2;}
+#angleReadout{
+  position:absolute; bottom:96px; inset-inline-end:14px; z-index:30;
+  background:var(--panel); border:1px solid var(--brass); border-radius:8px;
+  padding:4px 10px; font-size:12px; color:var(--brass); display:none; font-weight:700;
+}
+
+/* Text input floating box */
+#textEditBox{
+  position:absolute; z-index:60; min-width:60px; min-height:28px;
+  background:transparent; border:1px dashed var(--brass); color:inherit;
+  font-size:22px; padding:2px 4px; outline:none; display:none; white-space:pre;
+}
+
+/* Toast */
+/* Text/exercise selection frame — a real "zone de texte": drag the handle to move, corner handle to resize */
+#selFrame{
+  position:absolute; z-index:55; display:none;
+  border:2px dashed var(--brass); border-radius:4px;
+  pointer-events:none; box-sizing:border-box;
+}
+#selMoveHandle{
+  position:absolute; top:-34px; left:50%; transform:translateX(-50%);
+  width:38px; height:28px; border-radius:8px;
+  background:var(--brass); color:var(--graphite-deep);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; font-weight:700; cursor:move;
+  pointer-events:auto; touch-action:none;
+  box-shadow:0 3px 10px rgba(0,0,0,.45);
+}
+#selResizeHandle{
+  position:absolute; bottom:-15px; inset-inline-end:-15px;
+  width:30px; height:30px; border-radius:9px;
+  background:var(--brass); color:var(--graphite-deep);
+  display:flex; align-items:center; justify-content:center;
+  font-size:17px; font-weight:700; cursor:nwse-resize;
+  pointer-events:auto; touch-action:none;
+  box-shadow:0 3px 10px rgba(0,0,0,.45);
+}
+#selMoveHandle:active, #selResizeHandle:active{ background:var(--teal); }
+
+#toast{
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:var(--panel-2); border:1px solid var(--brass); color:var(--chalk);
+  padding:8px 18px; border-radius:20px; font-size:13px; z-index:100; opacity:0;
+  transition:opacity .25s; pointer-events:none;
+}
+#toast.show{opacity:1;}
+
+/* Modal */
+.modalBg{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:200; display:none; align-items:center; justify-content:center;}
+.modalBg.show{display:flex;}
+.modalCard{background:var(--panel); border:1px solid var(--brass-dim); border-radius:12px; padding:18px; width:min(320px,90vw); max-height:85vh; overflow-y:auto;}
+.modalCard h3{margin:0 0 10px; color:var(--brass); font-size:15px;}
+.modalCard p{font-size:12.5px; line-height:1.7; color:var(--chalk-dim); margin:6px 0;}
+.modalCard .kbd{background:var(--graphite-deep); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:11px;}
+.modalCard button.close{margin-top:12px; width:100%; padding:9px; background:var(--brass); color:var(--graphite-deep); border:none; border-radius:8px; font-weight:700; cursor:pointer;}
+.mathchip{display:inline-block; background:var(--graphite-deep); border:1px solid var(--line); border-radius:6px; padding:5px 8px; margin:3px; font-size:15px; cursor:pointer; color:var(--chalk);}
+.mathchip:active{background:var(--brass-dim);}
+
+/* Exercise bank modal */
+.exTabs{display:flex; gap:6px; margin-bottom:10px;}
+.exTab{flex:1; background:var(--graphite-deep); border:1px solid var(--line); color:var(--chalk-dim); border-radius:8px; padding:8px 4px; font-size:12.5px; cursor:pointer; font-weight:700;}
+.exTab.active{border-color:var(--brass); color:var(--brass); background:var(--panel-2);}
+.exRow{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
+.chip{background:var(--graphite-deep); border:1px solid var(--line); color:var(--chalk); border-radius:16px; padding:6px 12px; font-size:12px; cursor:pointer;}
+.chip.active{background:var(--brass); color:var(--graphite-deep); border-color:var(--brass); font-weight:700;}
+.exCount{font-size:11px; color:var(--chalk-dim); margin:4px 0;}
+.exNote{font-size:11.5px; color:var(--chalk-dim); background:var(--graphite-deep); border:1px solid var(--line); border-radius:8px; padding:8px; margin:0 0 8px;}
+.exList{max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;}
+.exItem{
+  background:var(--graphite-deep); border:1px solid var(--line); border-radius:8px;
+  padding:8px 10px; display:flex; align-items:center; gap:8px; justify-content:space-between;
+}
+.exItem .exQ{font-size:14px; flex:1; word-break:break-word;}
+.exItem .exAns{font-size:11px; color:var(--teal); display:block; margin-top:3px;}
+.exItem button.insertBtn{
+  background:var(--brass); color:var(--graphite-deep); border:none; border-radius:6px;
+  padding:6px 10px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; flex:0 0 auto;
+}
+#placeHint{
+  position:fixed; top:60px; left:50%; transform:translateX(-50%); z-index:150;
+  background:var(--brass); color:var(--graphite-deep); padding:8px 16px; border-radius:20px;
+  font-weight:700; font-size:13px; display:none; box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+
+/* Responsive: small phones */
+@media(max-width:480px){
+  #propPanel{width:172px; padding:8px;}
+  .swatch{width:20px; height:20px;}
+  #compassDial{width:60px; height:60px;}
+  #brand span.full{display:none;}
+  .topbtn span.label{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="topbar">
+    <div id="brand"><div class="dot"></div><span class="full" data-i18n="brandName">سبورة الرياضيات</span></div>
+    <button class="topbtn" id="btnUndo">↶</button>
+    <button class="topbtn" id="btnRedo">↷</button>
+    <button class="topbtn" id="btnClear"><span class="label" data-i18n="clear">مسح الكل</span> 🧹</button>
+    <div id="spacer"></div>
+    <span id="statusText" data-i18n="offlineNote">📴 يعمل بدون إنترنت</span>
+    <button class="topbtn" id="btnSave"><span class="label" data-i18n="save">حفظ</span> 💾</button>
+    <button class="topbtn" id="btnLoad"><span class="label" data-i18n="load">فتح</span> 📂</button>
+    <button class="topbtn" id="btnExport"><span class="label" data-i18n="export">تصدير</span> 🖼️</button>
+    <button class="topbtn" id="btnExercises"><span class="label" data-i18n="exercisesBtn">تمارين</span> 🗂️</button>
+    <button class="topbtn" id="btnHelp">❔</button>
+    <button id="langToggle">FR</button>
+  </div>
+
+  <div id="main">
+    <div id="toolrail">
+      <button class="tool active" data-tool="pen" title="Pen">✒️</button>
+      <button class="tool" data-tool="highlighter" title="Highlighter">🖍️</button>
+      <button class="tool" data-tool="eraser" title="Eraser">🧽</button>
+      <div class="railsep"></div>
+      <button class="tool" data-tool="line" title="Line">📏</button>
+      <button class="tool" data-tool="arrow" title="Arrow">➡️</button>
+      <button class="tool" data-tool="rect" title="Rectangle">▭</button>
+      <button class="tool" data-tool="circle" title="Circle">◯</button>
+      <button class="tool" data-tool="triangle" title="Triangle">△</button>
+      <div class="railsep"></div>
+      <button class="tool" data-tool="protractor" title="Protractor">📐</button>
+      <button class="tool" data-tool="compassCircle" title="Compass">🧭</button>
+      <div class="railsep"></div>
+      <button class="tool" data-tool="text" title="Text">🔤</button>
+      <button class="tool" data-tool="select" title="Select/Move">✋</button>
+    </div>
+
+    <div id="canvasWrap">
+      <canvas id="bgCanvas"></canvas>
+      <canvas id="mainCanvas"></canvas>
+      <canvas id="overlayCanvas"></canvas>
+      <textarea id="textEditBox"></textarea>
+      <div id="selFrame">
+        <div id="selMoveHandle" title="Déplacer">✥</div>
+        <div id="selResizeHandle" title="Redimensionner">⤡</div>
+      </div>
+    </div>
+
+    <div id="propPanel">
+      <h4 data-i18n="colorH">اللون</h4>
+      <div class="swatches" id="swatches"></div>
+
+      <h4 data-i18n="sizeH">السماكة</h4>
+      <div class="rowline">
+        <label data-i18n="brushLbl">الفرشاة</label>
+        <input type="range" id="sizeRange" min="1" max="30" value="4">
+        <span class="val" id="sizeVal">4</span>
+      </div>
+      <div class="rowline">
+        <label data-i18n="opacityLbl">الشفافية</label>
+        <input type="range" id="opacityRange" min="10" max="100" value="100">
+        <span class="val" id="opacityVal">100%</span>
+      </div>
+
+      <h4 data-i18n="bgH">خلفية السبورة</h4>
+      <div class="bgpick" id="bgPick">
+        <button data-bg="plain" class="active" data-i18n="bgPlain">سادة</button>
+        <button data-bg="grid" data-i18n="bgGrid">شبكة رياضيات</button>
+        <button data-bg="ruled" data-i18n="bgRuled">مسطر</button>
+        <button data-bg="dotted" data-i18n="bgDotted">منقط</button>
+        <button data-bg="iso" data-i18n="bgIso">أيزومتري</button>
+        <button data-bg="graph" data-i18n="bgGraph">بياني ملّون</button>
+      </div>
+
+      <h4 data-i18n="boardColorH">لون السبورة</h4>
+      <div class="chalkcolor" id="boardColorPick">
+        <button data-board="#16261f" class="active" data-i18n="boardGreen">أخضر</button>
+        <button data-board="#101820" data-i18n="boardBlack">أسود</button>
+        <button data-board="#f3efe3" data-i18n="boardWhite">أبيض</button>
+      </div>
+    </div>
+
+    <div id="zoomBox">
+      <button id="zoomOut">−</button>
+      <span id="zoomLevel">100%</span>
+      <button id="zoomIn">+</button>
+      <button id="zoomReset" title="Reset">⤾</button>
+    </div>
+
+    <div id="angleReadout">0°</div>
+    <div id="compassDial" title="Angle / Protractor dial">
+      <div class="needle" id="needle"></div>
+      <div class="center"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="placeHint" data-i18n="placeHintTxt">📍 انقر في أي مكان على السبورة لوضع التمرين</div>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none">
+
+<div class="modalBg" id="helpModal">
+  <div class="modalCard">
+    <h3 data-i18n="helpTitle">دليل الاستخدام السريع</h3>
+    <p data-i18n="helpP1">✒️ القلم للرسم الحر · 🧽 الممحاة لمسح جزء · 📏➡️▭◯△ لرسم الأشكال الهندسية بدقة</p>
+    <p data-i18n="helpP2">📐 المنقلة: اسحب من المركز لقياس الزوايا · 🧭 الفرقار: اسحب لرسم دائرة بنصف قطر محدد يظهر تلقائياً</p>
+    <p data-i18n="helpP3">🔤 النص لكتابة معادلات وشروحات · ✋ اضغط على أي رسمة أو نص واسحبه لتحريكه، أو انقر مرتين على نص لتعديله. اضغط Delete لحذف العنصر المحدد</p>
+    <p data-i18n="helpP5">🗂️ التمارين: اختر مادة (رياضيات/عربية) ونوعاً، ثم «إدراج» وانقر مكان وضعه على السبورة. زر «الحل» يظهر أو يخفي الجواب</p>
+    <p data-i18n="helpP6">🧱➡️ للعمليات الرياضية: اختر عرضاً عمودياً (كالكراسة) أو أفقياً، واختر توليداً عشوائياً أو مع/بدون احتفاظ (استلاف). ⤡ بعد تحديد أي نص أو تمرين، اسحب المقبض الذهبي في زاويته لتكبيره أو تصغيره</p>
+    <p data-i18n="helpP4">📴 هذا التطبيق يعمل بالكامل دون إنترنت بعد أول فتح — لا يحتاج أي خادم خارجي، ويصلح لهواتف أندرويد وآيفون وهارموني والحاسوب.</p>
+    <button class="close" data-i18n="closeBtn">إغلاق</button>
+  </div>
+</div>
+
+<div class="modalBg" id="exerciseModal">
+  <div class="modalCard" id="exerciseCard" style="width:min(480px,94vw);">
+    <h3 data-i18n="exercisesTitle">بنك التمارين</h3>
+    <div class="exTabs" id="exTabs">
+      <button class="exTab active" data-extab="math" data-i18n="tabMath">🧮 الرياضيات</button>
+      <button class="exTab" data-extab="arabic" data-i18n="tabArabic">📖 اللغة العربية</button>
+    </div>
+
+    <div id="mathExPanel">
+      <div class="exRow" id="opPick">
+        <button class="chip" data-op="add" data-i18n="opAdd">➕ جمع</button>
+        <button class="chip" data-op="sub" data-i18n="opSub">➖ طرح</button>
+        <button class="chip" data-op="mul" data-i18n="opMul">✖️ ضرب</button>
+        <button class="chip" data-op="div" data-i18n="opDiv">➗ قسمة</button>
+      </div>
+      <div class="exRow" id="levelPick">
+        <button class="chip" data-level="d1" data-i18n="lvl1">رقم واحد</button>
+        <button class="chip" data-level="d2" data-i18n="lvl2">رقمان</button>
+        <button class="chip" data-level="d3" data-i18n="lvl3">أكبر</button>
+      </div>
+      <div class="exRow" id="layoutPick">
+        <button class="chip" data-layout="vertical" data-i18n="layoutVertical">🧱 عمودي</button>
+        <button class="chip" data-layout="horizontal" data-i18n="layoutHorizontal">➡️ أفقي</button>
+      </div>
+      <div class="exRow" id="carryPick">
+        <button class="chip" data-carry="any" data-i18n="carryAny">🎲 عشوائي</button>
+        <button class="chip" data-carry="with" data-i18n="carryWith">🔁 مع الاحتفاظ</button>
+        <button class="chip" data-carry="without" data-i18n="carryWithout">🚫 بدون احتفاظ</button>
+      </div>
+      <p class="exCount" id="mathCount"></p>
+      <div class="exList" id="mathList"></div>
+    </div>
+
+    <div id="arabicExPanel" style="display:none;">
+      <div class="exRow" id="arCatPick">
+        <button class="chip" data-arcat="irab" data-i18n="catIrab">إعراب</button>
+        <button class="chip" data-arcat="tashkil" data-i18n="catTashkil">تشكيل</button>
+        <button class="chip" data-arcat="maana" data-i18n="catMaana">شرح مفردات</button>
+        <button class="chip" data-arcat="addad" data-i18n="catAddad">أضداد</button>
+        <button class="chip" data-arcat="jathr" data-i18n="catJathr">عائلة الكلمة</button>
+      </div>
+      <p class="exNote" data-i18n="arNote">🖊️ بنك انطلاقي مُدقّق يدوياً — يمكنك مراجعته والتوسع فيه.</p>
+      <div class="exList" id="arabicList"></div>
+    </div>
+
+    <button class="close" data-i18n="closeBtn">إغلاق</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ i18n ============ */
+const I18N = {
+  ar:{
+    brandName:"سبورة الرياضيات", clear:"مسح الكل", save:"حفظ", load:"فتح", export:"تصدير",
+    offlineNote:"📴 يعمل بدون إنترنت", colorH:"اللون", sizeH:"السماكة", brushLbl:"الفرشاة",
+    opacityLbl:"الشفافية", bgH:"خلفية السبورة", bgPlain:"سادة", bgGrid:"شبكة رياضيات",
+    bgRuled:"مسطر", bgDotted:"منقط", bgIso:"أيزومتري", bgGraph:"بياني ملّون",
+    boardColorH:"لون السبورة", boardGreen:"أخضر", boardBlack:"أسود", boardWhite:"أبيض",
+    helpTitle:"دليل الاستخدام السريع",
+    helpP1:"✒️ القلم للرسم الحر · 🧽 الممحاة لمسح جزء · 📏➡️▭◯△ لرسم الأشكال الهندسية بدقة",
+    helpP2:"📐 المنقلة: اسحب من المركز لقياس الزوايا · 🧭 الفرقار: اسحب لرسم دائرة بنصف قطر محدد يظهر تلقائياً",
+    helpP3:"🔤 النص لكتابة معادلات وشروحات · ✋ اضغط على أي رسمة أو نص واسحبه لتحريكه، أو انقر مرتين على نص لتعديله. اضغط Delete لحذف العنصر المحدد",
+    helpP5:"🗂️ التمارين: اختر مادة (رياضيات/عربية) ونوعاً، ثم «إدراج» وانقر مكان وضعه على السبورة. زر «الحل» يظهر أو يخفي الجواب",
+    helpP4:"📴 هذا التطبيق يعمل بالكامل دون إنترنت بعد أول فتح — لا يحتاج أي خادم خارجي، ويصلح لهواتف أندرويد وآيفون وهارموني والحاسوب.",
+    closeBtn:"إغلاق", toastSaved:"تم حفظ السبورة محلياً ✓", toastLoaded:"تم فتح السبورة ✓",
+    toastCleared:"تم مسح السبورة", toastExported:"تم تصدير الصورة ✓", toastNoSave:"لا توجد سبورة محفوظة",
+    promptText:"اكتب هنا…",
+    exercisesBtn:"تمارين", exercisesTitle:"بنك التمارين", tabMath:"🧮 الرياضيات", tabArabic:"📖 اللغة العربية",
+    opAdd:"➕ جمع", opSub:"➖ طرح", opMul:"✖️ ضرب", opDiv:"➗ قسمة",
+    lvl1:"رقم واحد", lvl2:"رقمان", lvl3:"أكبر",
+    layoutVertical:"🧱 عمودي", layoutHorizontal:"➡️ أفقي",
+    carryAny:"🎲 عشوائي", carryWith:"🔁 مع الاحتفاظ", carryWithout:"🚫 بدون احتفاظ",
+    resizeHint:"⤡ اسحب المقبض الذهبي في الزاوية لتغيير حجم النص أو التمرين",
+    catIrab:"إعراب", catTashkil:"تشكيل", catMaana:"شرح مفردات", catAddad:"أضداد", catJathr:"عائلة الكلمة",
+    arNote:"🖊️ بنك انطلاقي مُدقّق يدوياً — يمكنك مراجعته والتوسع فيه.",
+    insertBtn:"إدراج ⬇️", placeHintTxt:"📍 انقر في أي مكان على السبورة لوضع التمرين",
+    exCountTxt:"تمرين متاح", solutionBtn:"✅ الحل", hideBtn:"🙈 إخفاء",
+    toastPlaced:"وُضع التمرين — اسحبه لتحريكه ✋", deleteHint:"اضغط Delete لحذف العنصر المحدد",
+    helpP6:"🧱➡️ للعمليات الرياضية: اختر عرضاً عمودياً (كالكراسة) أو أفقياً، واختر توليداً عشوائياً أو مع/بدون احتفاظ (استلاف). ⤡ بعد تحديد أي نص أو تمرين، اسحب المقبض الذهبي في زاويته لتكبيره أو تصغيره"
+  },
+  fr:{
+    brandName:"Tableau de Mathématiques", clear:"Tout effacer", save:"Enregistrer", load:"Ouvrir", export:"Exporter",
+    offlineNote:"📴 Fonctionne hors ligne", colorH:"Couleur", sizeH:"Épaisseur", brushLbl:"Pinceau",
+    opacityLbl:"Opacité", bgH:"Fond du tableau", bgPlain:"Uni", bgGrid:"Grille math",
+    bgRuled:"Lignes", bgDotted:"Pointillé", bgIso:"Isométrique", bgGraph:"Graphique",
+    boardColorH:"Couleur du tableau", boardGreen:"Vert", boardBlack:"Noir", boardWhite:"Blanc",
+    helpTitle:"Guide rapide",
+    helpP1:"✒️ Stylo pour dessin libre · 🧽 Gomme pour effacer · 📏➡️▭◯△ Formes géométriques précises",
+    helpP2:"📐 Rapporteur : glissez depuis le centre pour mesurer les angles · 🧭 Compas : glissez pour tracer un cercle, le rayon s'affiche automatiquement",
+    helpP3:"🔤 Texte pour équations · ✋ Touchez un dessin ou un texte et glissez pour le déplacer, double-cliquez un texte pour le modifier. Suppr efface l'élément sélectionné",
+    helpP5:"🗂️ Exercices : choisissez une matière (maths/arabe) et un type, puis « Insérer » et cliquez à l'endroit voulu sur le tableau. Le bouton « Solution » affiche ou masque la réponse",
+    helpP4:"📴 Cette application fonctionne entièrement hors ligne après la première ouverture — aucun serveur requis, compatible Android, iPhone, HarmonyOS et ordinateur.",
+    closeBtn:"Fermer", toastSaved:"Tableau enregistré localement ✓", toastLoaded:"Tableau chargé ✓",
+    toastCleared:"Tableau effacé", toastExported:"Image exportée ✓", toastNoSave:"Aucun tableau enregistré",
+    promptText:"Écrivez ici…",
+    exercisesBtn:"Exercices", exercisesTitle:"Banque d'exercices", tabMath:"🧮 Mathématiques", tabArabic:"📖 Langue arabe",
+    opAdd:"➕ Addition", opSub:"➖ Soustraction", opMul:"✖️ Multiplication", opDiv:"➗ Division",
+    lvl1:"1 chiffre", lvl2:"2 chiffres", lvl3:"Plus grand",
+    layoutVertical:"🧱 Vertical", layoutHorizontal:"➡️ Horizontal",
+    carryAny:"🎲 Aléatoire", carryWith:"🔁 Avec retenue", carryWithout:"🚫 Sans retenue",
+    resizeHint:"⤡ Glissez la poignée dorée au coin pour redimensionner le texte ou l'exercice",
+    catIrab:"Analyse grammaticale", catTashkil:"Diacritiques", catMaana:"Sens des mots", catAddad:"Antonymes", catJathr:"Famille de mots",
+    arNote:"🖊️ Banque de départ vérifiée manuellement — à réviser et compléter selon vos besoins.",
+    insertBtn:"Insérer ⬇️", placeHintTxt:"📍 Cliquez n'importe où sur le tableau pour placer l'exercice",
+    exCountTxt:"exercices disponibles", solutionBtn:"✅ Solution", hideBtn:"🙈 Masquer",
+    toastPlaced:"Exercice placé — glissez pour le déplacer ✋", deleteHint:"Appuyez sur Suppr pour effacer l'élément sélectionné",
+    helpP6:"🧱➡️ Pour les opérations : choisissez un affichage vertical (posé) ou horizontal, et une génération aléatoire, avec ou sans retenue. ⤡ Une fois un texte ou un exercice sélectionné, glissez la poignée dorée au coin pour l'agrandir ou le réduire"
+  }
+};
+let lang = "ar";
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang==="ar" ? "rtl":"ltr";
+  document.getElementById("langToggle").textContent = lang==="ar" ? "FR":"عربي";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k = el.getAttribute("data-i18n");
+    if(I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+}
+function t(k){ return I18N[lang][k] || k; }
+
+/* ============ Canvas setup ============ */
+const bgCanvas = document.getElementById("bgCanvas");
+const mainCanvas = document.getElementById("mainCanvas");
+const overlayCanvas = document.getElementById("overlayCanvas");
+const wrap = document.getElementById("canvasWrap");
+const bgCtx = bgCanvas.getContext("2d");
+const mainCtx = mainCanvas.getContext("2d");
+const overlayCtx = overlayCanvas.getContext("2d");
+
+let DPR = Math.max(1, window.devicePixelRatio||1);
+function resizeCanvases(){
+  DPR = Math.max(1, window.devicePixelRatio||1);
+  [bgCanvas, mainCanvas, overlayCanvas].forEach(c=>{
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    c.width = w*DPR; c.height = h*DPR;
+    c.style.width = w+"px"; c.style.height = h+"px";
+  });
+  drawBackground();
+  redrawMain();
+  drawSelectionOverlay();
+}
+window.addEventListener("resize", resizeCanvases);
+
+/* ============ View transform (pan/zoom) ============ */
+let view = {x:0, y:0, scale:1};
+function worldToScreen(p){ return {x:(p.x+view.x)*view.scale, y:(p.y+view.y)*view.scale}; }
+function screenToWorld(p){ return {x:p.x/view.scale - view.x, y:p.y/view.scale - view.y}; }
+function applyTransform(ctx){
+  ctx.setTransform(DPR*view.scale,0,0,DPR*view.scale, DPR*view.x*view.scale, DPR*view.y*view.scale);
+}
+
+/* ============ Board state ============ */
+let boardColor = "#16261f";
+let bgPattern = "plain";
+let objects = [];      // committed drawable objects
+let undoStack = [];
+let redoStack = [];
+let currentTool = "pen";
+let currentColor = "#f3efe3";
+let currentSize = 4;
+let currentOpacity = 1;
+
+const PALETTE = ["#f3efe3","#ff5c5c","#5cc8ff","#7bd88f","#ffd15c","#c98bff","#ff9f4a","#000000"];
+
+function pushHistory(){
+  undoStack.push(JSON.stringify(objects));
+  if(undoStack.length>60) undoStack.shift();
+  redoStack = [];
+}
+function undo(){
+  if(!undoStack.length) return;
+  redoStack.push(JSON.stringify(objects));
+  objects = JSON.parse(undoStack.pop());
+  redrawMain();
+}
+function redo(){
+  if(!redoStack.length) return;
+  undoStack.push(JSON.stringify(objects));
+  objects = JSON.parse(redoStack.pop());
+  redrawMain();
+}
+
+/* ============ Background drawing ============ */
+function isLightBoard(){
+  return boardColor === "#f3efe3";
+}
+function drawBackground(){
+  const w = bgCanvas.width/DPR, h = bgCanvas.height/DPR;
+  bgCtx.setTransform(DPR,0,0,DPR,0,0);
+  bgCtx.fillStyle = boardColor;
+  bgCtx.fillRect(0,0,w,h);
+
+  const lineColor = isLightBoard() ? "rgba(20,30,25,0.14)" : "rgba(243,239,227,0.14)";
+  const lineColorStrong = isLightBoard() ? "rgba(20,30,25,0.22)" : "rgba(243,239,227,0.22)";
+  applyTransform(bgCtx);
+  const worldTL = screenToWorld({x:0,y:0});
+  const worldBR = screenToWorld({x:w,y:h});
+  const step = 32;
+
+  bgCtx.lineWidth = 1/view.scale;
+
+  if(bgPattern === "grid"){
+    bgCtx.strokeStyle = lineColor;
+    let startX = Math.floor(worldTL.x/step)*step;
+    for(let x=startX; x<worldBR.x; x+=step){
+      bgCtx.beginPath(); bgCtx.moveTo(x, worldTL.y); bgCtx.lineTo(x, worldBR.y); bgCtx.stroke();
+    }
+    let startY = Math.floor(worldTL.y/step)*step;
+    for(let y=startY; y<worldBR.y; y+=step){
+      bgCtx.beginPath(); bgCtx.moveTo(worldTL.x, y); bgCtx.lineTo(worldBR.x, y); bgCtx.stroke();
+    }
+    bgCtx.strokeStyle = lineColorStrong;
+    let bigStep = step*5;
+    let sX = Math.floor(worldTL.x/bigStep)*bigStep;
+    for(let x=sX; x<worldBR.x; x+=bigStep){
+      bgCtx.beginPath(); bgCtx.moveTo(x, worldTL.y); bgCtx.lineTo(x, worldBR.y); bgCtx.stroke();
+    }
+    let sY = Math.floor(worldTL.y/bigStep)*bigStep;
+    for(let y=sY; y<worldBR.y; y+=bigStep){
+      bgCtx.beginPath(); bgCtx.moveTo(worldTL.x, y); bgCtx.lineTo(worldBR.x, y); bgCtx.stroke();
+    }
+  } else if(bgPattern === "ruled"){
+    bgCtx.strokeStyle = lineColor;
+    const rstep = 44;
+    let startY = Math.floor(worldTL.y/rstep)*rstep;
+    for(let y=startY; y<worldBR.y; y+=rstep){
+      bgCtx.beginPath(); bgCtx.moveTo(worldTL.x, y); bgCtx.lineTo(worldBR.x, y); bgCtx.stroke();
+    }
+  } else if(bgPattern === "dotted"){
+    bgCtx.fillStyle = lineColorStrong;
+    let startX = Math.floor(worldTL.x/step)*step;
+    let startY = Math.floor(worldTL.y/step)*step;
+    for(let x=startX; x<worldBR.x; x+=step){
+      for(let y=startY; y<worldBR.y; y+=step){
+        bgCtx.beginPath(); bgCtx.arc(x,y,1.6/view.scale,0,Math.PI*2); bgCtx.fill();
+      }
+    }
+  } else if(bgPattern === "iso"){
+    bgCtx.strokeStyle = lineColor;
+    const s = step;
+    const h3 = s*Math.sqrt(3);
+    for(let x=Math.floor(worldTL.x/s)*s - s*20; x<worldBR.x + s*20; x+=s){
+      bgCtx.beginPath(); bgCtx.moveTo(x, worldTL.y-50); bgCtx.lineTo(x + (worldBR.y-worldTL.y+100)/Math.sqrt(3), worldBR.y+50); bgCtx.stroke();
+      bgCtx.beginPath(); bgCtx.moveTo(x, worldTL.y-50); bgCtx.lineTo(x - (worldBR.y-worldTL.y+100)/Math.sqrt(3), worldBR.y+50); bgCtx.stroke();
+    }
+    let startY = Math.floor(worldTL.y/(s*0.87))*(s*0.87);
+    for(let y=startY; y<worldBR.y; y+=s*0.87){
+      bgCtx.beginPath(); bgCtx.moveTo(worldTL.x, y); bgCtx.lineTo(worldBR.x, y); bgCtx.stroke();
+    }
+  } else if(bgPattern === "graph"){
+    const axisColor = isLightBoard() ? "rgba(180,40,40,0.55)" : "rgba(255,120,120,0.55)";
+    bgCtx.strokeStyle = lineColor;
+    let startX = Math.floor(worldTL.x/step)*step;
+    for(let x=startX; x<worldBR.x; x+=step){
+      bgCtx.beginPath(); bgCtx.moveTo(x, worldTL.y); bgCtx.lineTo(x, worldBR.y); bgCtx.stroke();
+    }
+    let startY = Math.floor(worldTL.y/step)*step;
+    for(let y=startY; y<worldBR.y; y+=step){
+      bgCtx.beginPath(); bgCtx.moveTo(worldTL.x, y); bgCtx.lineTo(worldBR.x, y); bgCtx.stroke();
+    }
+    bgCtx.strokeStyle = axisColor; bgCtx.lineWidth = 2/view.scale;
+    bgCtx.beginPath(); bgCtx.moveTo(worldTL.x,0); bgCtx.lineTo(worldBR.x,0); bgCtx.stroke();
+    bgCtx.beginPath(); bgCtx.moveTo(0,worldTL.y); bgCtx.lineTo(0,worldBR.y); bgCtx.stroke();
+  }
+}
+
+/* ============ Object rendering ============ */
+function strokeObj(ctx, obj){
+  ctx.globalAlpha = obj.opacity;
+  ctx.strokeStyle = obj.color;
+  ctx.fillStyle = obj.color;
+  ctx.lineWidth = obj.size;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if(obj.type === "pen" || obj.type === "highlighter"){
+    if(obj.type==="highlighter"){ ctx.globalAlpha = obj.opacity*0.35; ctx.lineWidth = obj.size*3; }
+    if(obj.pts.length<2) return;
+    ctx.beginPath();
+    ctx.moveTo(obj.pts[0].x, obj.pts[0].y);
+    for(let i=1;i<obj.pts.length;i++) ctx.lineTo(obj.pts[i].x, obj.pts[i].y);
+    ctx.stroke();
+  } else if(obj.type === "line"){
+    ctx.beginPath(); ctx.moveTo(obj.x1,obj.y1); ctx.lineTo(obj.x2,obj.y2); ctx.stroke();
+  } else if(obj.type === "arrow"){
+    ctx.beginPath(); ctx.moveTo(obj.x1,obj.y1); ctx.lineTo(obj.x2,obj.y2); ctx.stroke();
+    const ang = Math.atan2(obj.y2-obj.y1, obj.x2-obj.x1);
+    const ah = Math.max(10, obj.size*3);
+    ctx.beginPath();
+    ctx.moveTo(obj.x2, obj.y2);
+    ctx.lineTo(obj.x2 - ah*Math.cos(ang-0.4), obj.y2 - ah*Math.sin(ang-0.4));
+    ctx.lineTo(obj.x2 - ah*Math.cos(ang+0.4), obj.y2 - ah*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+  } else if(obj.type === "rect"){
+    ctx.strokeRect(Math.min(obj.x1,obj.x2), Math.min(obj.y1,obj.y2), Math.abs(obj.x2-obj.x1), Math.abs(obj.y2-obj.y1));
+  } else if(obj.type === "circle"){
+    const r = Math.hypot(obj.x2-obj.x1, obj.y2-obj.y1);
+    ctx.beginPath(); ctx.arc(obj.x1, obj.y1, r, 0, Math.PI*2); ctx.stroke();
+    ctx.font = `${12/view.scale}px sans-serif`;
+    ctx.fillText("r="+Math.round(r), obj.x1+r+6/view.scale, obj.y1);
+  } else if(obj.type === "triangle"){
+    const x1=obj.x1,y1=obj.y1,x2=obj.x2,y2=obj.y2;
+    const x3 = x1 - (x2-x1);
+    ctx.beginPath();
+    ctx.moveTo((x1+x2)/2, y1 - Math.abs(x2-x1)*0.9);
+    ctx.lineTo(x1,y2); ctx.lineTo(x2,y2); ctx.closePath(); ctx.stroke();
+  } else if(obj.type === "protractorArc"){
+    ctx.beginPath();
+    ctx.arc(obj.cx, obj.cy, obj.r, obj.a1, obj.a2, obj.a2<obj.a1);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(obj.cx,obj.cy); ctx.lineTo(obj.cx+obj.r*Math.cos(obj.a1), obj.cy+obj.r*Math.sin(obj.a1)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(obj.cx,obj.cy); ctx.lineTo(obj.cx+obj.r*Math.cos(obj.a2), obj.cy+obj.r*Math.sin(obj.a2)); ctx.stroke();
+    ctx.font = `bold ${14/view.scale}px sans-serif`;
+    ctx.fillText(Math.round(obj.deg)+"°", obj.cx+ (obj.r+14/view.scale)*Math.cos((obj.a1+obj.a2)/2), obj.cy+(obj.r+14/view.scale)*Math.sin((obj.a1+obj.a2)/2));
+  } else if(obj.type === "text"){
+    ctx.font = `${obj.size*6}px sans-serif`;
+    ctx.textBaseline = "top";
+    ctx.direction = obj.dir || "ltr";
+    const lines = obj.text.split("\n");
+    lines.forEach((ln,i)=> ctx.fillText(ln, obj.x, obj.y + i*(obj.size*7)));
+  } else if(obj.type === "exercise"){
+    drawExerciseCard(ctx, obj);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function exerciseLayout(obj){
+  // returns geometry in world units, independent of zoom, used for both drawing and hit-testing
+  const s = obj.scale || 1;
+  const w = (obj.w || 220)*s, pad = 12*s;
+  const qFont = 15*s, btnH = 26*s, btnW = 92*s;
+  return {w, pad, qFont, btnH, btnW, s};
+}
+function drawExerciseCard(ctx, obj){
+  if(obj.layout==="vertical" && obj.a!=null && obj.op!=="div"){
+    drawVerticalOpCard(ctx, obj);
+    return;
+  }
+  const g = exerciseLayout(obj);
+  ctx.globalAlpha = 1;
+  ctx.font = `${g.qFont}px sans-serif`;
+  const dir = obj.dir || (lang==="ar" ? "rtl":"ltr");
+  ctx.direction = dir;
+  const maxTextW = g.w - g.pad*2;
+  const qLines = wrapCanvasText(ctx, obj.question, maxTextW);
+  let aLines = [];
+  if(obj.revealed) aLines = wrapCanvasText(ctx, obj.answer, maxTextW);
+  const lineH = g.qFont*1.5;
+  const h = g.pad*2 + qLines.length*lineH + g.btnH + 10 + (obj.revealed ? (aLines.length*lineH + 10) : 0);
+  obj._h = h; obj._w = g.w;
+
+  // card background
+  ctx.fillStyle = "rgba(20,32,26,0.92)";
+  ctx.strokeStyle = "#c9a24b";
+  ctx.lineWidth = 1.5/view.scale;
+  roundRectPath(ctx, obj.x, obj.y, g.w, h, 10);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#f3efe3";
+  ctx.textBaseline = "top";
+  qLines.forEach((ln,i)=>{
+    ctx.textAlign = dir==="rtl" ? "right":"left";
+    const tx = dir==="rtl" ? obj.x+g.w-g.pad : obj.x+g.pad;
+    ctx.fillText(ln, tx, obj.y+g.pad+i*lineH);
+  });
+
+  // solution button
+  const btnY = obj.y + g.pad + qLines.length*lineH + 6;
+  const btnX = obj.x + (g.w-g.btnW)/2;
+  ctx.fillStyle = obj.revealed ? "#c1573f" : "#4a8f8a";
+  roundRectPath(ctx, btnX, btnY, g.btnW, g.btnH, 13);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${13*g.s}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillText(obj.revealed ? t("hideBtn") : t("solutionBtn"), btnX+g.btnW/2, btnY+6*g.s);
+  obj._btnRect = {x:btnX, y:btnY, w:g.btnW, h:g.btnH};
+
+  if(obj.revealed){
+    ctx.fillStyle = "#8fd9c9";
+    ctx.font = `${g.qFont}px sans-serif`;
+    const ay0 = btnY+g.btnH+8;
+    aLines.forEach((ln,i)=>{
+      ctx.textAlign = dir==="rtl" ? "right":"left";
+      const tx = dir==="rtl" ? obj.x+g.w-g.pad : obj.x+g.pad;
+      ctx.fillText(ln, tx, ay0+i*lineH);
+    });
+  }
+  ctx.textAlign = "left";
+}
+/* Vertical (column) arithmetic card — "عمودي" — like a school notebook layout */
+/* Vertical (column) arithmetic card — "عمودي" — a real place-value grid:
+   every digit sits in its own fixed-width column so units always line up under units,
+   tens under tens, hundreds under hundreds, etc. Small "retenue/استلاف" boxes sit
+   above every column but the units column, for the pupil to fill in with the pen. */
+function drawVerticalOpCard(ctx, obj){
+  const s = obj.scale || 1;
+  const pad = 14*s, numFont = 26*s, lineH = numFont*1.3;
+  const btnW = 92*s, btnH = 26*s;
+  const monoFont = `"Courier New", Consolas, "DejaVu Sans Mono", monospace`;
+  const opSym = {add:"+", sub:"−", mul:"×"}[obj.op] || "+";
+  const showCarryRow = (obj.op==="add" || obj.op==="sub");
+
+  ctx.font = `${numFont}px ${monoFont}`;
+  const sa = String(obj.a), sb = String(obj.b), sAns = String(obj.answer);
+  const n = Math.max(sa.length, sb.length, sAns.length);
+  const digitW = ctx.measureText("0").width;
+  const cellW = Math.max(digitW, ctx.measureText(opSym).width) + 6*s;
+  const opColW = cellW;
+  const gridW = cellW*n;
+  const w = Math.max((obj.w||150)*s, gridW + opColW + pad*2);
+
+  const carryBoxH = numFont*0.62;
+  const carryRowH = showCarryRow ? carryBoxH + 6*s : 0;
+  const topY = obj.y + pad;
+  const row1Y = topY + carryRowH;
+  const row2Y = row1Y + lineH;
+  const lineY = row2Y + lineH*0.8;
+  const ansY = lineY + lineH*0.2;
+  const btnY = ansY + lineH*0.95;
+  const h = btnY + btnH + pad;
+  obj._h = h; obj._w = w;
+
+  ctx.globalAlpha = obj.opacity!=null ? obj.opacity : 1;
+  ctx.fillStyle = "rgba(20,32,26,0.92)";
+  ctx.strokeStyle = "#c9a24b";
+  ctx.lineWidth = 1.5/view.scale;
+  roundRectPath(ctx, obj.x, obj.y, w, h, 10);
+  ctx.fill(); ctx.stroke();
+
+  // grid geometry — the units column sits flush against the right padding
+  const gridRightX = obj.x + w - pad;
+  const gridLeftX = gridRightX - gridW;
+  const opCenterX = gridLeftX - opColW/2;
+  const colCenterX = (col)=> gridLeftX + col*cellW + cellW/2;
+
+  function drawDigitsRow(str, y, color){
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.font = `${numFont}px ${monoFont}`;
+    const digits = String(str).split("");
+    const startCol = n - digits.length; // right-align: leftover cells on the left stay blank
+    digits.forEach((d,i)=> ctx.fillText(d, colCenterX(startCol+i), y));
+  }
+
+  // small dashed "retenue/استلاف" boxes above every column but the units column
+  if(showCarryRow){
+    const map = obj.op==="add" ? addCarryMap(obj.a,obj.b,n) : subBorrowMap(obj.a,obj.b,n);
+    // for addition, map[col] = carry landing IN column col (correct box already).
+    // for subtraction, a mark belongs above the column that LENT its 1, i.e. one column
+    // to the left of the column that had to borrow (map[col+1]).
+    const marked = (col)=> obj.op==="add" ? map[col]===1 : map[col+1]===1;
+    for(let col=0; col<n-1; col++){
+      const cx = colCenterX(col);
+      const boxW = carryBoxH*0.9, boxH = carryBoxH;
+      const bx = cx-boxW/2, by = topY;
+      ctx.strokeStyle = "rgba(201,162,75,0.55)";
+      ctx.lineWidth = 1.3/view.scale;
+      ctx.setLineDash([3/view.scale,2/view.scale]);
+      roundRectPath(ctx, bx, by, boxW, boxH, 3*s);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if(obj.revealed && marked(col)){
+        ctx.fillStyle = obj.op==="add" ? "#f2c46d" : "#e08a72";
+        ctx.font = `${numFont*0.62}px ${monoFont}`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(obj.op==="add" ? "1" : "•", cx, by+boxH/2+1);
+      }
+    }
+  }
+
+  drawDigitsRow(sa, row1Y, "#f3efe3");
+  drawDigitsRow(sb, row2Y, "#f3efe3");
+
+  // the operator sits in its own fixed column, left of the grid, level with the 2nd operand
+  ctx.fillStyle = "#f3efe3";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.font = `${numFont}px ${monoFont}`;
+  ctx.fillText(opSym, opCenterX, row2Y);
+
+  ctx.strokeStyle = "#c9a24b";
+  ctx.lineWidth = 2/view.scale;
+  ctx.beginPath();
+  ctx.moveTo(opCenterX-opColW/2, lineY);
+  ctx.lineTo(gridRightX, lineY);
+  ctx.stroke();
+
+  if(obj.revealed){
+    drawDigitsRow(sAns, ansY, "#8fd9c9");
+  } else {
+    ctx.fillStyle = "#5b6f65";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = `${numFont}px ${monoFont}`;
+    ctx.fillText("؟", gridRightX-cellW/2, ansY);
+  }
+
+  const btnX = obj.x + (w-btnW)/2;
+  ctx.fillStyle = obj.revealed ? "#c1573f" : "#4a8f8a";
+  roundRectPath(ctx, btnX, btnY, btnW, btnH, 13*s);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${13*s}px sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(obj.revealed ? t("hideBtn") : t("solutionBtn"), btnX+btnW/2, btnY+btnH/2+1);
+  obj._btnRect = {x:btnX, y:btnY, w:btnW, h:btnH};
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.globalAlpha = 1;
+}
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function wrapCanvasText(ctx, str, maxW){
+  const words = String(str).split(/\s+/);
+  const lines = []; let cur = "";
+  words.forEach(w=>{
+    const test = cur ? cur+" "+w : w;
+    if(ctx.measureText(test).width > maxW && cur){ lines.push(cur); cur = w; }
+    else cur = test;
+  });
+  if(cur) lines.push(cur);
+  return lines.length ? lines : [""];
+}
+
+function redrawMain(){
+  const w = mainCanvas.width/DPR, h = mainCanvas.height/DPR;
+  mainCtx.setTransform(1,0,0,1,0,0);
+  mainCtx.clearRect(0,0,mainCanvas.width, mainCanvas.height);
+  applyTransform(mainCtx);
+  objects.forEach(o=>strokeObj(mainCtx,o));
+  drawBackground();
+}
+
+/* ============ Pointer input ============ */
+let drawing = false;
+let currentStroke = null;
+let startWorld = null;
+let panning = false;
+let panStart = null;
+let lastPinchDist = null;
+let activePointers = new Map();
+let selection = null;          // {index, lastWorld, historyPushed}
+let pendingInsert = null;      // {question, answer, dir} awaiting canvas click to place
+let lastTapInfo = {time:0, x:0, y:0};
+
+function getPos(evt){
+  const rect = overlayCanvas.getBoundingClientRect();
+  return {x: evt.clientX-rect.left, y: evt.clientY-rect.top};
+}
+
+overlayCanvas.addEventListener("pointerdown", (e)=>{
+  overlayCanvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, getPos(e));
+
+  if(activePointers.size === 2){
+    drawing = false;
+    const pts = [...activePointers.values()];
+    lastPinchDist = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    panning = true;
+    panStart = null;
+    return;
+  }
+
+  const pos = getPos(e);
+  const worldNow = screenToWorld(pos);
+
+  // Placement mode: an exercise was chosen from the bank and is waiting for a tap location
+  if(pendingInsert){
+    const w = pendingInsert.layout==="vertical" ? 150 : 230;
+    pushHistory();
+    objects.push({type:"exercise", x:worldNow.x-w/2, y:worldNow.y-20, w:w,
+      question:pendingInsert.question, answer:pendingInsert.answer, revealed:false,
+      opacity:1, dir:pendingInsert.dir||(lang==="ar"?"rtl":"ltr"),
+      layout:pendingInsert.layout||"horizontal", a:pendingInsert.a, b:pendingInsert.b, op:pendingInsert.op,
+      scale:1});
+    pendingInsert = null;
+    document.getElementById("placeHint").style.display = "none";
+    redrawMain();
+    showToast(t("toastPlaced"));
+    return;
+  }
+
+  if(currentTool === "select" || e.button === 1){
+    // exercise "solution" button hit test (topmost first)
+    for(let i=objects.length-1;i>=0;i--){
+      const o = objects[i];
+      if(o.type==="exercise" && o._btnRect){
+        const b = o._btnRect;
+        if(worldNow.x>=b.x && worldNow.x<=b.x+b.w && worldNow.y>=b.y && worldNow.y<=b.y+b.h){
+          o.revealed = !o.revealed;
+          redrawMain();
+          return;
+        }
+      }
+    }
+    // double-tap / double-click on a text object -> edit it in place
+    const now = Date.now();
+    const isDoubleTap = (now-lastTapInfo.time<400) && Math.hypot(pos.x-lastTapInfo.x,pos.y-lastTapInfo.y)<22;
+    lastTapInfo = {time:now, x:pos.x, y:pos.y};
+    if(isDoubleTap){
+      for(let i=objects.length-1;i>=0;i--){
+        const o = objects[i];
+        if(o.type==="text"){
+          const b = getObjectBounds(o);
+          if(worldNow.x>=b.x && worldNow.x<=b.x+b.w && worldNow.y>=b.y && worldNow.y<=b.y+b.h){
+            pushHistory();
+            objects.splice(i,1);
+            selection = null;
+            redrawMain(); drawSelectionOverlay();
+            openTextEditor(pos, {x:o.x,y:o.y});
+            textBox.value = o.text;
+            textBox.style.fontSize = (o.size*6)+"px";
+            textBox.style.color = o.color;
+            textBox.style.direction = o.dir||"ltr";
+            currentColor = o.color; currentSize = o.size;
+            return;
+          }
+        }
+      }
+    }
+    // otherwise: pick up an object to drag, or start panning the canvas
+    const idx = findObjectAt(worldNow);
+    if(idx>=0){
+      selection = {index:idx, lastWorld:worldNow, historyPushed:false};
+      drawSelectionOverlay();
+      return;
+    }
+    selection = null;
+    drawSelectionOverlay();
+    panning = true; panStart = {x:pos.x, y:pos.y, vx:view.x, vy:view.y};
+    return;
+  }
+  const world = screenToWorld(pos);
+  startWorld = world;
+  drawing = true;
+
+  if(currentTool === "pen" || currentTool === "highlighter"){
+    currentStroke = {type:currentTool, color:currentColor, size:currentSize/view.scale*view.scale, opacity:currentOpacity, pts:[world]};
+    currentStroke.size = currentSize;
+  } else if(["line","arrow","rect","circle","triangle"].includes(currentTool)){
+    currentStroke = {type:currentTool, color:currentColor, size:currentSize, opacity:currentOpacity, x1:world.x, y1:world.y, x2:world.x, y2:world.y};
+  } else if(currentTool === "eraser"){
+    eraseAt(world);
+  } else if(currentTool === "protractor"){
+    currentStroke = {type:"protractorArc", color:currentColor, size:Math.max(2,currentSize/2), opacity:currentOpacity, cx:world.x, cy:world.y, r:60, a1:0, a2:0, deg:0};
+  } else if(currentTool === "compassCircle"){
+    currentStroke = {type:"circle", color:currentColor, size:currentSize, opacity:currentOpacity, x1:world.x, y1:world.y, x2:world.x, y2:world.y};
+  } else if(currentTool === "text"){
+    drawing = false;
+    openTextEditor(pos, world);
+  }
+});
+
+overlayCanvas.addEventListener("pointermove",(e)=>{
+  if(activePointers.has(e.pointerId)) activePointers.set(e.pointerId, getPos(e));
+
+  if(panning && activePointers.size===2){
+    const pts = [...activePointers.values()];
+    const dist = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    const cx = (pts[0].x+pts[1].x)/2, cy=(pts[0].y+pts[1].y)/2;
+    if(lastPinchDist){
+      const factor = dist/lastPinchDist;
+      zoomAt(cx,cy, factor);
+    }
+    lastPinchDist = dist;
+    return;
+  }
+  if(panning && panStart){
+    const pos = getPos(e);
+    view.x = panStart.vx + (pos.x-panStart.x)/view.scale;
+    view.y = panStart.vy + (pos.y-panStart.y)/view.scale;
+    redrawMain();
+    drawSelectionOverlay();
+    return;
+  }
+  if(selection){
+    const pos = getPos(e);
+    const world = screenToWorld(pos);
+    const o = objects[selection.index];
+    const dx = world.x - selection.lastWorld.x, dy = world.y - selection.lastWorld.y;
+    if(!selection.historyPushed && (Math.abs(dx)>0.02 || Math.abs(dy)>0.02)){
+      pushHistory(); selection.historyPushed = true;
+    }
+    translateObject(o, dx, dy);
+    selection.lastWorld = world;
+    redrawMain();
+    drawSelectionOverlay();
+    return;
+  }
+  if(!drawing) return;
+  const pos = getPos(e);
+  const world = screenToWorld(pos);
+
+  overlayCtx.setTransform(1,0,0,1,0,0);
+  overlayCtx.clearRect(0,0,overlayCanvas.width, overlayCanvas.height);
+  applyTransform(overlayCtx);
+
+  if(currentTool === "pen" || currentTool === "highlighter"){
+    currentStroke.pts.push(world);
+    strokeObj(overlayCtx, currentStroke);
+  } else if(["line","arrow","rect","triangle"].includes(currentTool)){
+    currentStroke.x2 = world.x; currentStroke.y2 = world.y;
+    strokeObj(overlayCtx, currentStroke);
+  } else if(currentTool === "circle" || currentTool === "compassCircle"){
+    currentStroke.x2 = world.x; currentStroke.y2 = world.y;
+    strokeObj(overlayCtx, currentStroke);
+  } else if(currentTool === "protractor"){
+    const a1 = 0;
+    const a2 = Math.atan2(world.y-startWorld.y, world.x-startWorld.x);
+    let deg = a2*180/Math.PI; if(deg<0) deg+=360;
+    currentStroke.a1 = 0; currentStroke.a2 = a2; currentStroke.deg = deg;
+    strokeObj(overlayCtx, currentStroke);
+    document.getElementById("angleReadout").style.display="block";
+    document.getElementById("angleReadout").textContent = Math.round(deg)+"°";
+    document.getElementById("needle").style.transform = `rotate(${deg}deg)`;
+  } else if(currentTool === "eraser"){
+    eraseAt(world);
+    redrawMain();
+  }
+});
+
+function endStroke(e){
+  if(activePointers.size) activePointers.delete(e.pointerId);
+  if(activePointers.size < 2){ panning = activePointers.size===1 ? panning : false; lastPinchDist=null; }
+  if(activePointers.size===0){ panning=false; }
+  if(selection) selection.resizing = false;
+
+  if(drawing && currentStroke){
+    overlayCtx.setTransform(1,0,0,1,0,0);
+    overlayCtx.clearRect(0,0,overlayCanvas.width, overlayCanvas.height);
+    if(currentStroke.type!=="pen" && currentStroke.type!=="highlighter"){
+      // discard degenerate shapes
+    }
+    pushHistory();
+    objects.push(currentStroke);
+    currentStroke = null;
+    redrawMain();
+  }
+  drawing = false;
+  document.getElementById("angleReadout").style.display="none";
+}
+overlayCanvas.addEventListener("pointerup", endStroke);
+overlayCanvas.addEventListener("pointercancel", endStroke);
+
+function eraseAt(world){
+  const threshold = 14/view.scale;
+  for(let i=objects.length-1;i>=0;i--){
+    const o = objects[i];
+    let hit=false;
+    if(o.type==="pen"||o.type==="highlighter"){
+      hit = o.pts.some(p=>Math.hypot(p.x-world.x,p.y-world.y)<threshold);
+    } else if(o.type==="line"||o.type==="arrow"){
+      hit = distToSeg(world,{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}) < threshold;
+    } else if(o.type==="rect"||o.type==="triangle"){
+      hit = Math.hypot(((o.x1+o.x2)/2)-world.x, ((o.y1+o.y2)/2)-world.y) < Math.max(Math.abs(o.x2-o.x1),Math.abs(o.y2-o.y1))/1.4 + threshold
+            && distToSeg(world,{x:o.x1,y:o.y1},{x:o.x2,y:o.y1})<threshold*2
+            || distToSeg(world,{x:o.x1,y:o.y1},{x:o.x1,y:o.y2})<threshold
+            || distToSeg(world,{x:o.x2,y:o.y1},{x:o.x2,y:o.y2})<threshold
+            || distToSeg(world,{x:o.x1,y:o.y2},{x:o.x2,y:o.y2})<threshold;
+    } else if(o.type==="circle"){
+      const r = Math.hypot(o.x2-o.x1,o.y2-o.y1);
+      hit = Math.abs(Math.hypot(world.x-o.x1,world.y-o.y1)-r) < threshold;
+    } else if(o.type==="text"){
+      hit = Math.hypot(o.x-world.x,o.y-world.y) < 30/view.scale;
+    } else if(o.type==="protractorArc"){
+      hit = Math.hypot(o.cx-world.x,o.cy-world.y) < o.r+threshold;
+    } else if(o.type==="exercise"){
+      const b = getObjectBounds(o);
+      hit = world.x>=b.x && world.x<=b.x+b.w && world.y>=b.y && world.y<=b.y+b.h;
+    }
+    if(hit){ pushHistory(); objects.splice(i,1); return; }
+  }
+}
+function distToSeg(p,a,b){
+  const l2 = (b.x-a.x)**2+(b.y-a.y)**2;
+  if(l2===0) return Math.hypot(p.x-a.x,p.y-a.y);
+  let tt = ((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/l2;
+  tt = Math.max(0,Math.min(1,tt));
+  const px = a.x+tt*(b.x-a.x), py = a.y+tt*(b.y-a.y);
+  return Math.hypot(p.x-px,p.y-py);
+}
+
+/* Wheel zoom (desktop) */
+wrap.addEventListener("wheel",(e)=>{
+  e.preventDefault();
+  const rect = overlayCanvas.getBoundingClientRect();
+  const cx = e.clientX-rect.left, cy = e.clientY-rect.top;
+  const factor = e.deltaY<0 ? 1.08 : 0.92;
+  zoomAt(cx,cy,factor);
+},{passive:false});
+
+function zoomAt(cx,cy,factor){
+  const worldBefore = screenToWorld({x:cx,y:cy});
+  view.scale = Math.min(6, Math.max(0.15, view.scale*factor));
+  const worldAfter = screenToWorld({x:cx,y:cy});
+  view.x += (worldAfter.x-worldBefore.x);
+  view.y += (worldAfter.y-worldBefore.y);
+  document.getElementById("zoomLevel").textContent = Math.round(view.scale*100)+"%";
+  redrawMain();
+  drawSelectionOverlay();
+}
+document.getElementById("zoomIn").onclick = ()=> zoomAt(overlayCanvas.width/2/DPR, overlayCanvas.height/2/DPR, 1.2);
+document.getElementById("zoomOut").onclick = ()=> zoomAt(overlayCanvas.width/2/DPR, overlayCanvas.height/2/DPR, 0.83);
+document.getElementById("zoomReset").onclick = ()=>{ view={x:0,y:0,scale:1}; document.getElementById("zoomLevel").textContent="100%"; redrawMain(); };
+
+/* ============ Selection: bounds, hit-test, translate, overlay ============ */
+function getObjectBounds(o){
+  if(o.type==="pen"||o.type==="highlighter"){
+    const xs=o.pts.map(p=>p.x), ys=o.pts.map(p=>p.y);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+    return {x:minX-o.size, y:minY-o.size, w:(maxX-minX)+o.size*2, h:(maxY-minY)+o.size*2};
+  }
+  if(o.type==="line"||o.type==="arrow"||o.type==="rect"||o.type==="triangle"){
+    return {x:Math.min(o.x1,o.x2)-8, y:Math.min(o.y1,o.y2)-8, w:Math.abs(o.x2-o.x1)+16, h:Math.abs(o.y2-o.y1)+16};
+  }
+  if(o.type==="circle"){
+    const r=Math.hypot(o.x2-o.x1,o.y2-o.y1);
+    return {x:o.x1-r-8, y:o.y1-r-8, w:r*2+16, h:r*2+16};
+  }
+  if(o.type==="protractorArc"){
+    return {x:o.cx-o.r-8, y:o.cy-o.r-8, w:o.r*2+16, h:o.r*2+16};
+  }
+  if(o.type==="text"){
+    const lines = o.text.split("\n");
+    const w = Math.max(60, ...lines.map(l=>l.length*o.size*3.2));
+    return {x:o.x-6, y:o.y-6, w:w+12, h:lines.length*(o.size*7)+16};
+  }
+  if(o.type==="exercise"){
+    return {x:o.x-4, y:o.y-4, w:(o._w||o.w||230)+8, h:(o._h||70)+8};
+  }
+  return {x:0,y:0,w:0,h:0};
+}
+function findObjectAt(world){
+  for(let i=objects.length-1;i>=0;i--){
+    const o = objects[i];
+    const b = getObjectBounds(o);
+    if(world.x<b.x || world.x>b.x+b.w || world.y<b.y || world.y>b.y+b.h) continue;
+    if(o.type==="pen"||o.type==="highlighter"){
+      const th=16/view.scale;
+      if(o.pts.some(p=>Math.hypot(p.x-world.x,p.y-world.y)<th)) return i;
+      continue;
+    }
+    return i;
+  }
+  return -1;
+}
+function translateObject(o, dx, dy){
+  if(o.type==="pen"||o.type==="highlighter"){ o.pts.forEach(p=>{p.x+=dx; p.y+=dy;}); }
+  else if(o.type==="line"||o.type==="arrow"||o.type==="rect"||o.type==="triangle"||o.type==="circle"){
+    o.x1+=dx; o.y1+=dy; o.x2+=dx; o.y2+=dy;
+  }
+  else if(o.type==="text"){ o.x+=dx; o.y+=dy; }
+  else if(o.type==="protractorArc"){ o.cx+=dx; o.cy+=dy; }
+  else if(o.type==="exercise"){ o.x+=dx; o.y+=dy; }
+}
+function isResizable(o){ return o.type==="text" || o.type==="exercise"; }
+function drawSelectionOverlay(){
+  overlayCtx.setTransform(1,0,0,1,0,0);
+  overlayCtx.clearRect(0,0,overlayCanvas.width, overlayCanvas.height);
+  if(selection && objects[selection.index]){
+    const o = objects[selection.index];
+    applyTransform(overlayCtx);
+    const b = getObjectBounds(o);
+    overlayCtx.strokeStyle = "#c9a24b";
+    overlayCtx.setLineDash([6/view.scale,4/view.scale]);
+    overlayCtx.lineWidth = 2/view.scale;
+    overlayCtx.strokeRect(b.x,b.y,b.w,b.h);
+    overlayCtx.setLineDash([]);
+  }
+  updateSelFrame();
+}
+
+/* ============ Text tool ============ */
+const textBox = document.getElementById("textEditBox");
+let textEditWorld = null;
+function openTextEditor(screenPos, world){
+  textEditWorld = world;
+  textBox.style.left = screenPos.x+"px";
+  textBox.style.top = screenPos.y+"px";
+  textBox.style.display = "block";
+  textBox.style.color = currentColor;
+  textBox.style.fontSize = (currentSize*6)+"px";
+  textBox.style.direction = lang==="ar" ? "rtl":"ltr";
+  textBox.value = "";
+  textBox.placeholder = t("promptText");
+  textBox.focus();
+}
+function commitText(){
+  if(textBox.style.display==="none") return;
+  const val = textBox.value;
+  if(val.trim().length){
+    pushHistory();
+    objects.push({type:"text", color:currentColor, size:currentSize, opacity:currentOpacity, x:textEditWorld.x, y:textEditWorld.y, text:val, dir: lang==="ar"?"rtl":"ltr"});
+    redrawMain();
+    // switch to the select tool and auto-select the just-written text so its move/resize frame appears right away
+    const selBtn = document.querySelector('.tool[data-tool="select"]');
+    if(selBtn) selBtn.click();
+    selection = {index: objects.length-1, lastWorld:{x:0,y:0}, historyPushed:false};
+    drawSelectionOverlay();
+  }
+  textBox.style.display="none";
+}
+textBox.addEventListener("blur", commitText);
+textBox.addEventListener("keydown",(e)=>{ if(e.key==="Escape"){ textBox.style.display="none"; } if(e.key==="Enter" && e.ctrlKey){ commitText(); }});
+
+/* ============ Selection frame: a real draggable/resizable "zone de texte" ============ */
+const selFrame = document.getElementById("selFrame");
+const selMoveHandle = document.getElementById("selMoveHandle");
+const selResizeHandle = document.getElementById("selResizeHandle");
+function updateSelFrame(){
+  const o = selection ? objects[selection.index] : null;
+  if(!o || !isResizable(o) || currentTool!=="select"){
+    selFrame.style.display = "none";
+    return;
+  }
+  const b = getObjectBounds(o);
+  const p1 = worldToScreen({x:b.x, y:b.y});
+  const p2 = worldToScreen({x:b.x+b.w, y:b.y+b.h});
+  selFrame.style.left = Math.min(p1.x,p2.x)+"px";
+  selFrame.style.top = Math.min(p1.y,p2.y)+"px";
+  selFrame.style.width = Math.abs(p2.x-p1.x)+"px";
+  selFrame.style.height = Math.abs(p2.y-p1.y)+"px";
+  selFrame.style.display = "block";
+}
+let frameDrag = null; // {mode:"move"|"resize", lastX, lastY, historyPushed}
+function frameHandleDown(mode){
+  return function(e){
+    if(!selection || !objects[selection.index]) return;
+    e.preventDefault(); e.stopPropagation();
+    this.setPointerCapture(e.pointerId);
+    frameDrag = {mode, lastX:e.clientX, lastY:e.clientY, historyPushed:false};
+  };
+}
+function frameHandleMove(e){
+  if(!frameDrag || !selection || !objects[selection.index]) return;
+  e.preventDefault();
+  const o = objects[selection.index];
+  const dxScreen = e.clientX - frameDrag.lastX, dyScreen = e.clientY - frameDrag.lastY;
+  if(!frameDrag.historyPushed && (Math.abs(dxScreen)>1 || Math.abs(dyScreen)>1)){
+    pushHistory(); frameDrag.historyPushed = true;
+  }
+  if(frameDrag.mode==="move"){
+    translateObject(o, dxScreen/view.scale, dyScreen/view.scale);
+  } else { // resize — dragging the handle down grows it, up shrinks it (works the same in RTL and LTR)
+    const delta = dyScreen;
+    if(o.type==="text"){
+      o.size = Math.max(1, Math.min(40, o.size + delta*0.12));
+    } else if(o.type==="exercise"){
+      o.scale = Math.max(0.5, Math.min(3, (o.scale||1) + delta*0.006));
+    }
+  }
+  frameDrag.lastX = e.clientX; frameDrag.lastY = e.clientY;
+  redrawMain();
+  drawSelectionOverlay();
+}
+function frameHandleUp(){ frameDrag = null; }
+selMoveHandle.addEventListener("pointerdown", frameHandleDown("move"));
+selResizeHandle.addEventListener("pointerdown", frameHandleDown("resize"));
+selMoveHandle.addEventListener("pointermove", frameHandleMove);
+selResizeHandle.addEventListener("pointermove", frameHandleMove);
+[selMoveHandle, selResizeHandle].forEach(h=>{
+  h.addEventListener("pointerup", frameHandleUp);
+  h.addEventListener("pointercancel", frameHandleUp);
+});
+
+/* ============ Tool rail ============ */
+document.querySelectorAll(".tool").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tool").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTool = btn.dataset.tool;
+    overlayCanvas.style.cursor = currentTool==="select" ? "grab" : "crosshair";
+    selection = null;
+    drawSelectionOverlay();
+  });
+});
+
+/* ============ Properties panel ============ */
+const swatchesEl = document.getElementById("swatches");
+PALETTE.forEach((c,i)=>{
+  const b = document.createElement("button");
+  b.className = "swatch"+(i===0?" active":"");
+  b.style.background = c;
+  b.addEventListener("click",()=>{
+    document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("active"));
+    b.classList.add("active");
+    currentColor = c;
+  });
+  swatchesEl.appendChild(b);
+});
+document.getElementById("sizeRange").addEventListener("input",(e)=>{
+  currentSize = +e.target.value;
+  document.getElementById("sizeVal").textContent = currentSize;
+});
+document.getElementById("opacityRange").addEventListener("input",(e)=>{
+  currentOpacity = (+e.target.value)/100;
+  document.getElementById("opacityVal").textContent = e.target.value+"%";
+});
+document.querySelectorAll("#bgPick button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#bgPick button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    bgPattern = b.dataset.bg;
+    drawBackground();
+  });
+});
+document.querySelectorAll("#boardColorPick button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#boardColorPick button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    boardColor = b.dataset.board;
+    drawBackground();
+  });
+});
+
+/* ============ Compass dial (signature element) — quick angle presets ============ */
+const dial = document.getElementById("compassDial");
+let dialAngle = 0;
+dial.addEventListener("click",()=>{
+  dialAngle = (dialAngle + 15) % 360;
+  document.getElementById("needle").style.transform = `rotate(${dialAngle}deg)`;
+  showToast((lang==="ar"?"زاوية سريعة: ":"Angle rapide : ")+dialAngle+"°");
+});
+
+/* ============ Top bar actions ============ */
+document.getElementById("btnUndo").onclick = undo;
+document.getElementById("btnRedo").onclick = redo;
+document.getElementById("btnClear").onclick = ()=>{
+  if(!objects.length) return;
+  pushHistory();
+  objects = [];
+  redrawMain();
+  showToast(t("toastCleared"));
+};
+document.getElementById("btnHelp").onclick = ()=> document.getElementById("helpModal").classList.add("show");
+document.querySelector("#helpModal .close").onclick = ()=> document.getElementById("helpModal").classList.remove("show");
+
+document.getElementById("langToggle").onclick = ()=>{
+  lang = lang==="ar" ? "fr":"ar";
+  applyLang();
+  if(document.getElementById("mathExPanel").style.display !== "none") renderMathList();
+  if(document.getElementById("arabicExPanel").style.display === "block") renderArabicList();
+  redrawMain();
+};
+
+/* Save / Load via localStorage + JSON file export/import */
+const STORAGE_KEY = "math_whiteboard_state_v1";
+document.getElementById("btnSave").onclick = ()=>{
+  const state = {objects, boardColor, bgPattern, view};
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    showToast(t("toastSaved"));
+  }catch(err){ showToast("⚠️ "+err.message); }
+};
+document.getElementById("btnLoad").onclick = ()=>{
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){ showToast(t("toastNoSave")); return; }
+  const state = JSON.parse(raw);
+  pushHistory();
+  objects = state.objects||[];
+  boardColor = state.boardColor||boardColor;
+  bgPattern = state.bgPattern||bgPattern;
+  view = state.view||view;
+  redrawMain();
+  showToast(t("toastLoaded"));
+};
+document.getElementById("fileInput").addEventListener("change",(e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const state = JSON.parse(reader.result);
+      pushHistory();
+      objects = state.objects||[];
+      boardColor = state.boardColor||boardColor;
+      bgPattern = state.bgPattern||bgPattern;
+      redrawMain();
+      showToast(t("toastLoaded"));
+    }catch(err){ showToast("⚠️ "+err.message); }
+  };
+  reader.readAsText(file);
+});
+
+/* Export PNG/JPG */
+document.getElementById("btnExport").onclick = ()=>{
+  const w = mainCanvas.width, h = mainCanvas.height;
+  const off = document.createElement("canvas");
+  off.width = w; off.height = h;
+  const octx = off.getContext("2d");
+  octx.setTransform(1,0,0,1,0,0);
+  octx.fillStyle = boardColor;
+  octx.fillRect(0,0,w,h);
+  octx.drawImage(bgCanvas,0,0);
+  octx.drawImage(mainCanvas,0,0);
+  const link = document.createElement("a");
+  link.download = "math-whiteboard-"+Date.now()+".png";
+  link.href = off.toDataURL("image/png");
+  link.click();
+  showToast(t("toastExported"));
+};
+
+/* Toast */
+let toastTimer=null;
+function showToast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
+}
+
+/* Keyboard shortcuts (desktop) */
+window.addEventListener("keydown",(e)=>{
+  if(document.activeElement===textBox) return;
+  if((e.key==="Delete"||e.key==="Backspace") && selection){
+    e.preventDefault();
+    pushHistory();
+    objects.splice(selection.index,1);
+    selection = null;
+    redrawMain(); drawSelectionOverlay();
+    return;
+  }
+  if(e.ctrlKey && e.key==="z"){ undo(); }
+  if(e.ctrlKey && e.key==="y"){ redo(); }
+  const map = {p:"pen", h:"highlighter", e:"eraser", l:"line", a:"arrow", r:"rect", c:"circle", t:"triangle", g:"protractor", m:"compassCircle", x:"text", v:"select"};
+  if(map[e.key]){
+    const b = document.querySelector(`.tool[data-tool="${map[e.key]}"]`);
+    if(b) b.click();
+  }
+});
+
+/* ============ Math exercise bank (generated, verified arithmetic) ============ */
+function rnd(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+const LEVEL_RANGES = { d1:[1,9], d2:[10,99], d3:[100,999] };
+
+/* Digit-wise carry/borrow detection — used to filter "مع الاحتفاظ / بدون احتفاظ" */
+function addHasCarry(a,b){
+  let sa=String(a), sb=String(b);
+  const len = Math.max(sa.length, sb.length);
+  sa = sa.padStart(len,"0"); sb = sb.padStart(len,"0");
+  let carry = 0;
+  for(let i=len-1;i>=0;i--){
+    const sum = (+sa[i])+(+sb[i])+carry;
+    carry = sum>=10 ? 1 : 0;
+    if(carry) return true;
+  }
+  return false;
+}
+function subHasBorrow(a,b){
+  let sa=String(a), sb=String(b);
+  const len = sa.length;
+  sb = sb.padStart(len,"0");
+  let borrow = 0;
+  for(let i=len-1;i>=0;i--){
+    const da = (+sa[i])-borrow, db = (+sb[i]);
+    borrow = da<db ? 1 : 0;
+    if(borrow) return true;
+  }
+  return false;
+}
+
+/* Per-column carry/borrow maps, aligned to a fixed grid of n place-value columns
+   (index 0 = leftmost/most-significant, index n-1 = units). Used to draw the small
+   "retenue" boxes above the correct column — units under units, tens under tens, etc. */
+function addCarryMap(a,b,n){
+  const sa = String(a).padStart(n,"0"), sb = String(b).padStart(n,"0");
+  const intoCol = new Array(n).fill(0);
+  let carry = 0;
+  for(let i=n-1;i>=0;i--){
+    intoCol[i] = carry;
+    const sum = (+sa[i])+(+sb[i])+carry;
+    carry = sum>=10 ? 1 : 0;
+  }
+  return intoCol; // intoCol[i] = 1 if a "1" was carried INTO column i from column i+1
+}
+function subBorrowMap(a,b,n){
+  const sa = String(a).padStart(n,"0"), sb = String(b).padStart(n,"0");
+  const tookFromCol = new Array(n).fill(0);
+  let borrow = 0;
+  for(let i=n-1;i>=0;i--){
+    const da = (+sa[i])-borrow, db = (+sb[i]);
+    const willBorrow = da<db ? 1 : 0;
+    tookFromCol[i] = willBorrow;
+    borrow = willBorrow;
+  }
+  return tookFromCol; // tookFromCol[i] = 1 if column i had to borrow from column i-1
+}
+
+function generateMathBank(op, level, count, layout, carryMode){
+  const [lo,hi] = LEVEL_RANGES[level];
+  const seen = new Set();
+  const out = [];
+  let guard = 0;
+  const wantCarry = carryMode==="with", wantNoCarry = carryMode==="without";
+  while(out.length < count && guard < count*60){
+    guard++;
+    let a,b,ans,qtext;
+    if(op==="add"){
+      a = rnd(lo,hi); b = rnd(lo,hi);
+      if(wantCarry && !addHasCarry(a,b)) continue;
+      if(wantNoCarry && addHasCarry(a,b)) continue;
+      ans = a+b; qtext = `${a} + ${b} = ؟`;
+    } else if(op==="sub"){
+      a = rnd(lo,hi); b = rnd(lo,a);
+      if(wantCarry && !subHasBorrow(a,b)) continue;
+      if(wantNoCarry && subHasBorrow(a,b)) continue;
+      ans = a-b; qtext = `${a} - ${b} = ؟`;
+    } else if(op==="mul"){
+      if(level==="d1"){ a = rnd(0,9); b = rnd(0,9); }
+      else if(level==="d2"){ a = rnd(10,99); b = rnd(2,9); }
+      else { a = rnd(10,99); b = rnd(10,99); }
+      ans = a*b; qtext = `${a} × ${b} = ؟`;
+    } else { // div
+      let divisor, quotient;
+      if(level==="d1"){ divisor = rnd(1,9); quotient = rnd(1,9); }
+      else if(level==="d2"){ divisor = rnd(2,9); quotient = rnd(10,90); }
+      else { divisor = rnd(10,30); quotient = rnd(10,50); }
+      a = divisor*quotient; b = divisor;
+      ans = quotient; qtext = `${a} ÷ ${b} = ؟`;
+    }
+    if(seen.has(qtext)) continue;
+    seen.add(qtext);
+    // division doesn't have a standard "column" layout in this widget — always horizontal
+    const itemLayout = (op==="div") ? "horizontal" : (layout||"horizontal");
+    out.push({question:qtext, answer:String(ans), a, b, op, layout:itemLayout});
+  }
+  return out;
+}
+
+/* ============ Arabic language exercise bank (hand-curated, primary level) ============ */
+const ARABIC_BANK = {
+  irab:[
+    {q:"أعرب: «الطالبُ مجتهدٌ»", a:"الطالبُ: مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة. مجتهدٌ: خبر مرفوع وعلامة رفعه الضمة الظاهرة."},
+    {q:"أعرب: «كتبَ التلميذُ الدرسَ»", a:"كتبَ: فعل ماضٍ مبني على الفتح. التلميذُ: فاعل مرفوع وعلامة رفعه الضمة. الدرسَ: مفعول به منصوب وعلامة نصبه الفتحة."},
+    {q:"أعرب: «الحديقةُ جميلةٌ»", a:"الحديقةُ: مبتدأ مرفوع وعلامة رفعه الضمة. جميلةٌ: خبر مرفوع وعلامة رفعه الضمة."},
+    {q:"أعرب: «يلعبُ الأطفالُ في الساحةِ»", a:"يلعبُ: فعل مضارع مرفوع وعلامة رفعه الضمة. الأطفالُ: فاعل مرفوع وعلامة رفعه الضمة. في: حرف جر. الساحةِ: اسم مجرور وعلامة جره الكسرة."},
+    {q:"أعرب: «إنَّ العلمَ نورٌ»", a:"إنَّ: حرف توكيد ونصب. العلمَ: اسم إنّ منصوب وعلامة نصبه الفتحة. نورٌ: خبر إنّ مرفوع وعلامة رفعه الضمة."},
+    {q:"أعرب: «شربَ الولدُ الماءَ»", a:"شربَ: فعل ماضٍ مبني على الفتح. الولدُ: فاعل مرفوع بالضمة. الماءَ: مفعول به منصوب بالفتحة."},
+    {q:"أعرب: «المعلمونَ مخلصونَ»", a:"المعلمونَ: مبتدأ مرفوع بالواو لأنه جمع مذكر سالم. مخلصونَ: خبر مرفوع بالواو لأنه جمع مذكر سالم."},
+    {q:"أعرب: «فتحَ البابَ الحارسُ»", a:"فتحَ: فعل ماضٍ مبني على الفتح. البابَ: مفعول به منصوب بالفتحة (تقدّم على الفاعل). الحارسُ: فاعل مرفوع بالضمة."}
+  ],
+  tashkil:[
+    {q:"شكّل: «ذهب الولد إلى المدرسة»", a:"ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ"},
+    {q:"شكّل: «الشمس مشرقة في السماء»", a:"الشَّمْسُ مُشْرِقَةٌ فِي السَّمَاءِ"},
+    {q:"شكّل: «قرأ التلميذ كتابا مفيدا»", a:"قَرَأَ التِّلْمِيذُ كِتَابًا مُفِيدًا"},
+    {q:"شكّل: «الماء ضروري للحياة»", a:"الْمَاءُ ضَرُورِيٌّ لِلْحَيَاةِ"},
+    {q:"شكّل: «زرع الفلاح الحقل»", a:"زَرَعَ الْفَلَّاحُ الْحَقْلَ"},
+    {q:"شكّل: «الأم تحب أبناءها»", a:"الْأُمُّ تُحِبُّ أَبْنَاءَهَا"},
+    {q:"شكّل: «كل تلميذ مجتهد ينجح»", a:"كُلُّ تِلْمِيذٍ مُجْتَهِدٍ يَنْجَحُ"}
+  ],
+  maana:[
+    {q:"اشرح معنى كلمة: «نبيل»", a:"كريم الأخلاق، طيب المعشر، شريف النفس."},
+    {q:"اشرح معنى كلمة: «الكسل»", a:"التقاعس عن العمل والتهاون في أداء الواجب."},
+    {q:"اشرح معنى كلمة: «الوفاء»", a:"الحفاظ على العهد والإخلاص فيه."},
+    {q:"اشرح معنى كلمة: «يافع»", a:"الشاب الذي بلغ سن المراهقة وقارب الرجولة."},
+    {q:"اشرح معنى كلمة: «الرفق»", a:"اللين واللطف في التعامل مع الآخرين."},
+    {q:"اشرح معنى كلمة: «مثابرة»", a:"الاستمرار في الجهد والعمل دون كلل حتى تحقيق الهدف."},
+    {q:"اشرح معنى كلمة: «الإيثار»", a:"تفضيل الآخرين على النفس في الخير والمنفعة."}
+  ],
+  addad:[
+    {q:"ما ضد كلمة «كبير»؟", a:"صغير"},
+    {q:"ما ضد كلمة «نهار»؟", a:"ليل"},
+    {q:"ما ضد كلمة «فرح»؟", a:"حزن"},
+    {q:"ما ضد كلمة «شجاعة»؟", a:"جبن"},
+    {q:"ما ضد كلمة «سهل»؟", a:"صعب"},
+    {q:"ما ضد كلمة «نظيف»؟", a:"وسخ"},
+    {q:"ما ضد كلمة «سريع»؟", a:"بطيء"},
+    {q:"ما ضد كلمة «غني»؟", a:"فقير"},
+    {q:"ما ضد كلمة «قريب»؟", a:"بعيد"},
+    {q:"ما ضد كلمة «يقظة»؟", a:"غفلة / نوم"}
+  ],
+  jathr:[
+    {q:"اذكر كلمات من عائلة الجذر (ك ت ب)", a:"كَتَبَ، يَكْتُبُ، كَاتِب، مَكْتُوب، كِتَاب، مَكْتَبَة، كِتَابَة"},
+    {q:"اذكر كلمات من عائلة الجذر (ع ل م)", a:"عَلِمَ، يَعْلَمُ، عَالِم، مَعْلُوم، عِلْم، مَدْرَسَة (تعليم)، تَعَلَّمَ، مُعَلِّم"},
+    {q:"اذكر كلمات من عائلة الجذر (ق ر أ)", a:"قَرَأَ، يَقْرَأُ، قَارِئ، مَقْرُوء، قِرَاءَة، مِقْرَأَة"},
+    {q:"اذكر كلمات من عائلة الجذر (ل ع ب)", a:"لَعِبَ، يَلْعَبُ، لَاعِب، مَلْعَب، لُعْبَة، لَعِب"},
+    {q:"اذكر كلمات من عائلة الجذر (ز ر ع)", a:"زَرَعَ، يَزْرَعُ، زَارِع، مَزْرُوع، زِرَاعَة، مَزْرَعَة"},
+    {q:"اذكر كلمات من عائلة الجذر (ع م ل)", a:"عَمِلَ، يَعْمَلُ، عَامِل، مَعْمُول، عَمَل، مَصْنَع (اسم مكان مرادف)"}
+  ]
+};
+
+/* ============ Exercise modal wiring ============ */
+let exState = { op:"add", level:"d1", arcat:"irab", layout:"vertical", carry:"any" };
+function renderMathList(){
+  const bank = generateMathBank(exState.op, exState.level, 72, exState.layout, exState.carry);
+  document.getElementById("mathCount").textContent = bank.length + " " + t("exCountTxt");
+  const listEl = document.getElementById("mathList");
+  listEl.innerHTML = "";
+  bank.forEach(item=>{
+    const row = document.createElement("div");
+    row.className = "exItem";
+    row.innerHTML = `<span class="exQ">${item.question}</span>`;
+    const btn = document.createElement("button");
+    btn.className = "insertBtn"; btn.textContent = t("insertBtn");
+    btn.onclick = ()=> armPlacement(item.question, item.answer, undefined, {a:item.a, b:item.b, op:item.op, layout:item.layout});
+    row.appendChild(btn);
+    listEl.appendChild(row);
+  });
+}
+function renderArabicList(){
+  const listEl = document.getElementById("arabicList");
+  listEl.innerHTML = "";
+  (ARABIC_BANK[exState.arcat]||[]).forEach(item=>{
+    const row = document.createElement("div");
+    row.className = "exItem";
+    row.innerHTML = `<span class="exQ">${item.q}<span class="exAns">${item.a}</span></span>`;
+    const btn = document.createElement("button");
+    btn.className = "insertBtn"; btn.textContent = t("insertBtn");
+    btn.onclick = ()=> armPlacement(item.q, item.a, "rtl");
+    row.appendChild(btn);
+    listEl.appendChild(row);
+  });
+}
+function armPlacement(question, answer, dir, extra){
+  pendingInsert = Object.assign({question, answer, dir: dir || (lang==="ar"?"rtl":"ltr")}, extra||{});
+  document.getElementById("exerciseModal").classList.remove("show");
+  const hint = document.getElementById("placeHint");
+  hint.textContent = t("placeHintTxt");
+  hint.style.display = "block";
+  const sel = document.querySelector('.tool[data-tool="select"]');
+  if(sel) sel.click();
+}
+
+document.getElementById("btnExercises").onclick = ()=>{
+  document.getElementById("exerciseModal").classList.add("show");
+  renderMathList();
+};
+document.querySelectorAll("#exTabs .exTab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll("#exTabs .exTab").forEach(x=>x.classList.remove("active"));
+    tab.classList.add("active");
+    const which = tab.dataset.extab;
+    document.getElementById("mathExPanel").style.display = which==="math" ? "block":"none";
+    document.getElementById("arabicExPanel").style.display = which==="arabic" ? "block":"none";
+    if(which==="arabic") renderArabicList();
+  });
+});
+function updateMathRowVisibility(){
+  const isDiv = exState.op==="div";
+  const isAddSub = exState.op==="add" || exState.op==="sub";
+  document.getElementById("layoutPick").style.display = isDiv ? "none" : "flex";
+  document.getElementById("carryPick").style.display = isAddSub ? "flex" : "none";
+}
+document.querySelectorAll("#opPick .chip").forEach(c=>{
+  c.classList.toggle("active", c.dataset.op==="add");
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#opPick .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); exState.op = c.dataset.op;
+    updateMathRowVisibility(); renderMathList();
+  });
+});
+document.querySelectorAll("#levelPick .chip").forEach(c=>{
+  c.classList.toggle("active", c.dataset.level==="d1");
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#levelPick .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); exState.level = c.dataset.level; renderMathList();
+  });
+});
+document.querySelectorAll("#layoutPick .chip").forEach(c=>{
+  c.classList.toggle("active", c.dataset.layout==="vertical");
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#layoutPick .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); exState.layout = c.dataset.layout; renderMathList();
+  });
+});
+document.querySelectorAll("#carryPick .chip").forEach(c=>{
+  c.classList.toggle("active", c.dataset.carry==="any");
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#carryPick .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); exState.carry = c.dataset.carry; renderMathList();
+  });
+});
+updateMathRowVisibility();
+document.querySelectorAll("#arCatPick .chip").forEach(c=>{
+  c.classList.toggle("active", c.dataset.arcat==="irab");
+  c.addEventListener("click",()=>{
+    document.querySelectorAll("#arCatPick .chip").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active"); exState.arcat = c.dataset.arcat; renderArabicList();
+  });
+});
+document.getElementById("exerciseModal").querySelector(".close").onclick = ()=>{
+  document.getElementById("exerciseModal").classList.remove("show");
+};
+
+/* ============ Init ============ */
+applyLang();
+resizeCanvases();
+showToast(lang==="ar" ? "أهلاً 👋 السبورة جاهزة للعمل دون إنترنت":"Bienvenue 👋 Le tableau est prêt, hors ligne");
+
+})();
+</script>
+</body>
+</html>
